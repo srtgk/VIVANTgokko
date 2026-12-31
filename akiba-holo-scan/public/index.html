@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AKIHABARA HOLO-SCAN // CYBERNETIC BRIEFING HUD</title>
+  <link rel="stylesheet" href="./css/hud.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="webgl-canvas"></canvas>
+  <div id="crt-overlay"></div>
+  <div id="fps-hud-frame"></div>
+  <div id="webgl-status-banner"></div>
+
+  <div id="hud-layer">
+    <div class="corner-bracket corner-tl"></div>
+    <div class="corner-bracket corner-tr"></div>
+    <div class="corner-bracket corner-bl"></div>
+    <div class="corner-bracket corner-br"></div>
+
+    <!-- Center Targeting Reticle -->
+    <div id="center-reticle">
+      <div class="ret-ring"></div>
+      <div class="ret-cross-h"></div>
+      <div class="ret-cross-v"></div>
+      <div class="ret-label" id="reticle-label">LOCK-ON // TRACKING</div>
+    </div>
+
+    <!-- Top-Left: SYS_ID, Coordinates, Lock & Phase -->
+    <aside class="hud-panel" id="panel-tl">
+      <div class="panel-header">
+        <span>NAV // TELEMETRY</span>
+        <span class="panel-tag">WGS84</span>
+      </div>
+      <div class="sys-id-row">
+        <span class="sys-id">SYS_ID // AKB-HOLO-09</span>
+        <span class="lock-badge" id="lock-badge">SCANNING</span>
+      </div>
+      <div class="coord-grid">
+        <div class="coord-cell"><span class="coord-label">LAT</span><span class="coord-val" id="val-lat">35.698383</span></div>
+        <div class="coord-cell"><span class="coord-label">LON</span><span class="coord-val" id="val-lon">139.773072</span></div>
+        <div class="coord-cell"><span class="coord-label">ALT</span><span class="coord-val" id="val-alt">390.0m</span></div>
+        <div class="coord-cell"><span class="coord-label">SEC</span><span class="coord-val" id="val-sector">AKB-0C</span></div>
+        <div class="coord-cell"><span class="coord-label">PITCH</span><span class="coord-val" id="val-pitch">-35.0°</span></div>
+        <div class="coord-cell"><span class="coord-label">YAW</span><span class="coord-val" id="val-yaw">0.0°</span></div>
+        <div class="coord-cell"><span class="coord-label">TRK_ID</span><span class="coord-val" id="val-trk-id">PED_0000</span></div>
+        <div class="coord-cell"><span class="coord-label">TRK_SPD</span><span class="coord-val" id="val-trk-spd">1.4m/s</span></div>
+        <div class="coord-cell"><span class="coord-label">STATE</span><span class="coord-val" id="val-trk-state">TRANSIT</span></div>
+        <div class="coord-cell"><span class="coord-label">DIST</span><span class="coord-val" id="val-trk-dist">0.0m</span></div>
+      </div>
+      <div class="divider-1px"></div>
+      <div class="phase-strip cols-5">
+        <div class="phase-step active" id="phase-lockin">LOCK</div>
+        <div class="phase-step" id="phase-tps-orbit">ORBIT</div>
+        <div class="phase-step" id="phase-fps-drift">FPS</div>
+        <div class="phase-step" id="phase-scan-hold">HOLD</div>
+        <div class="phase-step" id="phase-hop">HOP</div>
+      </div>
+      <div class="divider-1px"></div>
+      <div class="watch-profile-box">
+        <canvas id="watch-face-canvas" width="76" height="76"></canvas>
+        <div class="watch-meta">
+          <div class="watch-row"><span class="coord-label">WATCH</span><span class="coord-val" id="val-watch-alias">SUBJ-01</span></div>
+          <div class="watch-row"><span class="coord-label">RISK</span><span class="coord-val" id="val-watch-risk">LOW</span></div>
+          <div class="watch-row"><span class="coord-label">TRAF</span><span class="coord-val" id="val-veh-stats">220M/0S</span></div>
+          <div class="watch-type" id="val-watch-type">INIT</div>
+          <button class="hud-btn" id="btn-watch-next">WATCH NEXT</button>
+        </div>
+      </div>
+      <div class="divider-1px"></div>
+      <div class="focus-dossier" id="focus-dossier">
+        <div class="coord-cell"><span class="coord-label">OD</span><span class="coord-val" id="val-dos-od">--</span></div>
+        <div class="coord-cell"><span class="coord-label">GAP</span><span class="coord-val" id="val-dos-gap">0.0m</span></div>
+        <div class="coord-cell"><span class="coord-label">D50/150</span><span class="coord-val" id="val-dos-den">0 / 0</span></div>
+        <div class="coord-cell"><span class="coord-label">POI</span><span class="coord-val" id="val-dos-poi">--</span></div>
+        <div class="coord-cell"><span class="coord-label">DWELL</span><span class="coord-val" id="val-dos-dwell">0.0s</span></div>
+        <div class="coord-cell"><span class="coord-label">RECOV</span><span class="coord-val" id="val-dos-recov">0</span></div>
+      </div>
+    </aside>
+
+    <!-- Top-Center Action Bar -->
+    <div id="panel-tc">
+      <span>AKIHABARA SECTOR // 35.6984N 139.7731E</span>
+      <button class="hud-btn" id="btn-replay">[R] REPLAY</button>
+      <button class="hud-btn" id="btn-free-move">[F] FREE</button>
+      <button class="hud-btn" id="btn-resume-auto">RESUME AUTO</button>
+      <button class="hud-btn" id="btn-toggle-hud">[H] HUD</button>
+    </div>
+
+    <!-- Top-Right: Sparkline Oscilloscope & Bidirectional Radar -->
+    <aside class="hud-panel" id="panel-tr">
+      <div class="panel-header">
+        <span>SIGNAL // TACTICAL RADAR</span>
+        <span class="panel-tag">SYNC:LIVE</span>
+      </div>
+      <div class="tr-body">
+        <div class="scope-wrap">
+          <canvas id="sparkline-canvas" width="200" height="82"></canvas>
+          <div class="scope-metrics">
+            <span>SCAN:<strong id="val-scan-out">50%</strong></span>
+            <span>FT:<strong id="val-frame-ms">16.6ms</strong></span>
+            <span><strong id="val-fps">60FPS</strong></span>
+            <span><strong id="val-ped-flow">PED:0</strong></span>
+          </div>
+        </div>
+        <canvas id="radar-canvas" width="124" height="124"></canvas>
+      </div>
+    </aside>
+
+    <!-- Bottom-Left: Depth Profile & Layer Matrix (with PED / VEH) -->
+    <aside class="hud-panel" id="panel-bl">
+      <div class="panel-header">
+        <span>DEPTH &amp; LAYER MATRIX</span>
+        <span class="panel-tag" id="pulse-name">TX_TSUKUBA</span>
+      </div>
+      <div class="bl-grid">
+        <div class="depth-gauge-box">
+          <div class="depth-track">
+            <div class="depth-zero-line" title="Ground 0m"></div>
+            <div class="depth-marker" id="depth-marker"></div>
+          </div>
+          <div class="depth-labels">
+            <span>+60m</span>
+            <span>0m</span>
+            <span>-45m</span>
+            <span class="depth-readout" id="depth-val">-33.0m</span>
+          </div>
+        </div>
+        <div class="layer-matrix">
+          <div class="layer-row active" data-layer="BLDG"><span>BLDG</span><span class="led"></span></div>
+          <div class="layer-row active" data-layer="STN"><span>STATION_AKB</span><span class="led"></span></div>
+          <div class="layer-row active" data-layer="CONTOUR"><span>CONTOUR</span><span class="led"></span></div>
+          <div class="layer-row active" data-layer="ROAD"><span>ROAD_GRID</span><span class="led"></span></div>
+          <div class="layer-row active" data-layer="RVR"><span>RIVER_KANDA</span><span class="led"></span></div>
+          <div class="layer-row active" data-layer="TREE"><span>TREE</span><span class="led"></span></div>
+          <div class="layer-row active" data-layer="RAIL"><span>RAIL</span><span class="led"></span></div>
+          <div class="layer-row active" data-layer="SUB_NET"><span>SUB_NET</span><span class="led"></span></div>
+          <div class="layer-row active" data-layer="PED">
+            <span>PED_DOTS</span>
+            <span class="layer-row-right">
+              <button class="gain-btn" data-gain-layer="PED" title="Toggle Brightness">HI</button>
+              <span class="led"></span>
+            </span>
+          </div>
+          <div class="layer-row active" data-layer="VEH">
+            <span>VEH_TRAF</span>
+            <span class="layer-row-right">
+              <button class="gain-btn" data-gain-layer="VEH" title="Toggle Brightness">HI</button>
+              <span class="led"></span>
+            </span>
+          </div>
+          <div class="layer-row active" data-layer="SCAN_WAVE"><span>SCAN_WAVE</span><span class="led"></span></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Focus-Synced RPG Message Subwindow (Esperanto / JP / Mix Perception Log) -->
+    <div id="msg-subwindow" class="hidden">
+      <div class="msg-header">
+        <span id="msg-title">PERCEPT // EO</span>
+        <span id="msg-page">01/01</span>
+      </div>
+      <div class="msg-body">
+        <span id="msg-text"></span><span id="msg-cursor" class="msg-wait">▾</span>
+      </div>
+    </div>
+
+    <!-- Bottom-Center: Single-line CLI Command Prompt -->
+    <div id="panel-cli">
+      <div class="cli-input-row">
+        <span class="cli-prompt-char">&gt;</span>
+        <input id="cli-input" type="text" autocomplete="off" spellcheck="false" placeholder="CMD (help, mode, layer, dive, track, scan)..." />
+      </div>
+      <div id="cli-status">READY // TYPE 'help' FOR COMMAND LIST</div>
+    </div>
+
+    <!-- Bottom-Right: Telemetry Log, Track Target, Scan & Mode -->
+    <aside class="hud-panel" id="panel-br">
+      <div class="panel-header">
+        <span>TELEMETRY // SCAN CTRL</span>
+        <span class="panel-tag">STREAM</span>
+      </div>
+      <div class="telemetry-log" id="telemetry-log"></div>
+      <div class="divider-1px"></div>
+      <div class="control-group-label">LOCK-ON TARGET</div>
+      <div class="btn-row cols-4">
+        <button class="hud-btn active" data-track-target="PED">PED</button>
+        <button class="hud-btn" id="btn-track-next">NEXT</button>
+        <button class="hud-btn" data-track-target="VEH">VEH</button>
+        <button class="hud-btn" data-track-target="PULSE">PULSE</button>
+      </div>
+      <div class="divider-1px"></div>
+      <div class="control-group-label">SCAN SWEEP MULTIPLIER</div>
+      <div class="btn-row cols-4">
+        <button class="hud-btn" data-scan-speed="0">×0</button>
+        <button class="hud-btn active" data-scan-speed="1">×1</button>
+        <button class="hud-btn" data-scan-speed="2.5">×2.5</button>
+        <button class="hud-btn" data-scan-speed="5">×5</button>
+      </div>
+      <div class="divider-1px"></div>
+      <div class="control-group-label">OPTICAL / SHADER MODE</div>
+      <div class="btn-row cols-3">
+        <button class="hud-btn active" data-view-mode="0">NORMAL</button>
+        <button class="hud-btn" data-view-mode="1">THERMAL</button>
+        <button class="hud-btn" data-view-mode="2">WIRE_ONLY</button>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

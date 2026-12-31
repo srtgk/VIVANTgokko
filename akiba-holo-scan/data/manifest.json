@@ -1,0 +1,48 @@
+{
+  "generated_at": "2026-12-30T13:01:39.011160+00:00",
+  "center": {
+    "lat": 35.698383,
+    "lon": 139.773072
+  },
+  "coordinate_transform_error_m": 0.08,
+  "skirt_depth_m": 8.5,
+  "datasets": {
+    "terrain": {
+      "source_type": "REAL",
+      "source": "国土地理院 標高タイル (GSI DEM z=15, 9 tiles)",
+      "tiles_loaded": 9
+    },
+    "buildings": {
+      "source_type": "FALLBACK",
+      "source": "PLATEAU CityGML Fallback (Skirted Compound)",
+      "count": 2015,
+      "deduplicated": 0,
+      "rejected_features": 0
+    },
+    "station": {
+      "source_type": "FALLBACK",
+      "count": 9
+    },
+    "rail": {
+      "source_type": "FALLBACK",
+      "line_count": 7
+    },
+    "roads": {
+      "source_type": "FALLBACK",
+      "road_count": 5
+    },
+    "environment": {
+      "source_type": "FALLBACK",
+      "tree_count": 385
+    }
+  },
+  "grounding_gap_stats_before_skirt_m": {
+    "min_m": 0.07,
+    "median_m": 4.4,
+    "max_m": 22.78
+  },
+  "grounding_gap_after_skirt_m": {
+    "min_m": 0.0,
+    "max_m": 0.0
+  }
+}
